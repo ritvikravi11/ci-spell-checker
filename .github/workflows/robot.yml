@@ -1,0 +1,28 @@
+name: Spell-Checker Robot
+
+# Trigger: Run whenever code is pushed to the repo
+on: [push]
+
+jobs:
+  inspect-code:
+    # Spin up a fresh virtual Linux computer
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Grab your code from the repo
+      - name: Grab LEGO bricks
+        uses: actions/checkout@v4
+
+      # 2. Install Python on the virtual computer
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 3. Install pytest (the test runner)
+      - name: Install pytest
+        run: pip install pytest
+
+      # 4. Run the test!
+      - name: Check if math works
+        run: pytest
