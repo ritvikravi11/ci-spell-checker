@@ -1,28 +1,48 @@
-name: Spell-Checker Robot
+name: Test and Pack Pipeline
 
-# Trigger: Run whenever code is pushed to the repo
 on: [push]
 
-jobs:
-  inspect-code:
-    # Spin up a fresh virtual Linux computer
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
+  packages: write
 
+jobs:
+  # JOB 1: The Inspector
+  inspect-code:
+    runs-on: ubuntu-latest
     steps:
-      # 1. Grab your code from the repo
-      - name: Grab LEGO bricks
+      - name: Grab code
         uses: actions/checkout@v4
 
-      # 2. Install Python on the virtual computer
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      # 3. Install pytest (the test runner)
       - name: Install pytest
         run: pip install pytest
 
-      # 4. Run the test!
-      - name: Check if math works
+      - name: Run tests
         run: pytest
+
+  # JOB 2: The Lunchbox Packer (Waits for Job 1)
+  pack-docker:
+    needs: inspect-code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Grab code
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/calculator-app:latest
